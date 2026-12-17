@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block title %}Sign in{% endblock %}
+{% block main_class %}page page-login{% endblock %}
+{% block content %}
+<section class="login-intro">
+  <p class="eyebrow">Theory of Computation · Applied Security</p>
+  <h1>Automata-Based Secure<br>OTP Authentication</h1>
+  <p class="lead">
+    A two-factor sign-in where every step of the one-time-password check is
+    controlled by a deterministic finite automaton running on the server.
+  </p>
+
+  <ol class="steps">
+    <li>
+      <span class="step-num">1</span>
+      <div><strong>Password</strong><span>Your username and password are checked against a salted hash.</span></div>
+    </li>
+    <li>
+      <span class="step-num">2</span>
+      <div><strong>One-time password</strong><span>A random 6-digit code is issued. It lives for 60&nbsp;seconds and allows 3&nbsp;attempts.</span></div>
+    </li>
+    <li>
+      <span class="step-num">3</span>
+      <div><strong>Automaton decides</strong><span>The DFA moves through its states and grants access only in the accepting state <code>AUTHENTICATED</code>.</span></div>
+    </li>
+  </ol>
+
+  <div class="formal-mini">
+    <span>M = (Q, Σ, δ, q<sub>0</sub>, F)</span>
+    <span class="muted">|Q| = 8 · q<sub>0</sub> = IDLE · F = {AUTHENTICATED}</span>
+  </div>
+</section>
+
+<section class="card login-card" aria-labelledby="login-title">
+  <h2 id="login-title">Sign in</h2>
+  <p class="muted">Step 1 of 2 — verify your password.</p>
+
+  <form method="post" action="{{ url_for('login') }}" class="form" id="login-form" novalidate>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label class="field">
+      <span>Username</span>
+      <input type="text" name="username" id="username" autocomplete="username"
+             maxlength="64" required value="{{ username or '' }}" autofocus>
+    </label>
+    <label class="field">
+      <span>Password</span>
+      <span class="password-wrap">
+        <input type="password" name="password" id="password" autocomplete="current-password"
+               maxlength="128" required>
+        <button type="button" class="pw-toggle" id="pw-toggle" aria-label="Show password">Show</button>
+      </span>
+    </label>
+    <p class="field-error" id="login-error" role="alert" hidden></p>
+    <button type="submit" class="btn btn-primary btn-block">Continue to OTP verification</button>
+  </form>
+
+  <div class="demo-creds">
+    <div class="demo-creds-head">Demo credentials</div>
+    <div class="demo-creds-row"><span>Username</span><code>student</code></div>
+    <div class="demo-creds-row"><span>Password</span><code>Secure@123</code></div>
+  </div>
+</section>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/login.js') }}"></script>
+{% endblock %}

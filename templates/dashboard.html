@@ -1,0 +1,174 @@
+{% extends "base.html" %}
+{% block title %}OTP Dashboard{% endblock %}
+{% block main_class %}page page-dashboard{% endblock %}
+{% block topbar_actions %}
+<span class="user-chip" title="Password verified">
+  <span class="user-dot"></span>{{ username }}
+</span>
+<form method="post" action="{{ url_for('logout') }}" class="inline-form">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <button type="submit" class="btn btn-ghost btn-sm">Log out</button>
+</form>
+{% endblock %}
+{% block content %}
+<div class="dash-head">
+  <div>
+    <p class="eyebrow">Step 2 of 2 · Second factor</p>
+    <h1>OTP Authentication Dashboard</h1>
+  </div>
+  <div class="conn-status" id="conn-status" data-status="ok">
+    <span class="conn-dot"></span><span id="conn-text">Connected to server FSM</span>
+  </div>
+</div>
+
+<div class="dash-grid">
+  <!-- ================= Left column: controls ================= -->
+  <div class="col col-left">
+    <section class="card status-card" aria-labelledby="status-title">
+      <div class="card-head">
+        <h2 id="status-title">Authentication status</h2>
+        <span class="state-pill" id="state-pill" data-state="IDLE">S0 · IDLE</span>
+      </div>
+      <p class="status-line" id="status-line" data-status="info">Generate an OTP to begin verification.</p>
+
+      <div class="metrics">
+        <div class="metric">
+          <div class="timer" id="timer" data-level="idle">
+            <svg viewBox="0 0 120 120" class="timer-ring" aria-hidden="true">
+              <circle cx="60" cy="60" r="52" class="timer-track"/>
+              <circle cx="60" cy="60" r="52" class="timer-bar" id="timer-bar"/>
+            </svg>
+            <div class="timer-label">
+              <span class="timer-value" id="timer-value">--</span>
+              <span class="timer-unit">seconds</span>
+            </div>
+          </div>
+          <span class="metric-name">OTP validity</span>
+        </div>
+        <div class="metric">
+          <div class="attempts" id="attempts" aria-live="polite">
+            <span class="pip"></span><span class="pip"></span><span class="pip"></span>
+          </div>
+          <span class="metric-value" id="attempts-text">3 of 3 left</span>
+          <span class="metric-name">Attempts remaining</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="card otp-card" aria-labelledby="otp-title">
+      <div class="card-head">
+        <h2 id="otp-title">OTP challenge</h2>
+      </div>
+
+      <div class="demo-otp" id="demo-otp" data-visible="false">
+        <div class="demo-otp-head">
+          <span class="demo-tag">Demo delivery channel</span>
+          <span class="muted small">Replaces SMS / email for this demonstration</span>
+        </div>
+        <div class="demo-otp-code" id="demo-otp-code" aria-live="polite">— — — — — —</div>
+        <p class="demo-otp-note small muted" id="demo-otp-note">
+          Displayed for academic demonstration only. A real system would send it to your phone or email.
+          The server stores only a keyed hash.
+        </p>
+      </div>
+
+      <div class="btn-row">
+        <button type="button" class="btn btn-primary" id="btn-generate">Generate OTP</button>
+        <button type="button" class="btn btn-secondary" id="btn-resend">Resend OTP</button>
+      </div>
+
+      <form class="verify-form" id="verify-form" novalidate>
+        <label class="field">
+          <span>Enter the 6-digit OTP</span>
+          <input type="text" id="otp-input" class="otp-input" inputmode="numeric"
+                 autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}"
+                 placeholder="000000" disabled aria-describedby="otp-help">
+        </label>
+        <p class="small muted" id="otp-help">Digits only. Typing all 6 digits fires the <code>ENTER_OTP</code> event.</p>
+        <button type="submit" class="btn btn-primary btn-block" id="btn-verify" disabled>Verify OTP</button>
+      </form>
+
+      <div class="message" id="message" role="status" aria-live="polite" hidden></div>
+
+      <a class="btn btn-success btn-block" id="btn-continue" href="{{ url_for('success') }}" hidden>
+        Continue to secure area
+      </a>
+    </section>
+  </div>
+
+  <!-- ================= Right column: automaton ================= -->
+  <div class="col col-right">
+    <section class="card fsm-card" aria-labelledby="fsm-title">
+      <div class="card-head">
+        <h2 id="fsm-title">Live automaton</h2>
+        <div class="legend" aria-hidden="true">
+          <span><i class="lg lg-active"></i>Active</span>
+          <span><i class="lg lg-success"></i>Accepting</span>
+          <span><i class="lg lg-warning"></i>Expired</span>
+          <span><i class="lg lg-danger"></i>Failure</span>
+        </div>
+      </div>
+      <div class="fsm-wrap">
+        <svg id="fsm-svg" class="fsm-svg" viewBox="0 0 1000 560" role="img"
+             aria-label="State diagram of the OTP authentication automaton"></svg>
+      </div>
+
+      <dl class="state-info">
+        <div><dt>Current state</dt><dd id="info-current">—</dd></div>
+        <div><dt>Previous state</dt><dd id="info-previous">—</dd></div>
+        <div><dt>Triggering event</dt><dd id="info-event">—</dd></div>
+        <div><dt>Transition time</dt><dd id="info-time">—</dd></div>
+        <div class="state-info-wide"><dt>State description</dt><dd id="info-desc">—</dd></div>
+      </dl>
+      <div class="last-path" id="last-path" aria-live="polite"></div>
+    </section>
+
+    <div class="sub-grid">
+      <section class="card log-card" aria-labelledby="log-title">
+        <div class="card-head">
+          <h2 id="log-title">Activity log</h2>
+          <span class="muted small" id="log-count">0 events</span>
+        </div>
+        <div class="log-scroll">
+          <table class="log-table">
+            <thead>
+              <tr><th>Time</th><th>Event</th><th>Transition</th><th>Status</th></tr>
+            </thead>
+            <tbody id="log-body"></tbody>
+          </table>
+        </div>
+        <p class="small muted log-note">OTP values and passwords are never logged.</p>
+      </section>
+
+      <section class="card def-card" aria-labelledby="def-title">
+        <div class="card-head">
+          <h2 id="def-title">Formal definition</h2>
+        </div>
+        <div class="formal">
+          <div><span class="sym">Q</span><span id="def-q" class="mono small"></span></div>
+          <div><span class="sym">q<sub>0</sub></span><span class="mono small">IDLE</span></div>
+          <div><span class="sym">F</span><span class="mono small">{ AUTHENTICATED }</span></div>
+        </div>
+        <div class="delta-scroll">
+          <table class="delta-table">
+            <thead><tr><th>State</th><th>Input (Σ)</th><th>δ</th></tr></thead>
+            <tbody id="delta-body"></tbody>
+          </table>
+        </div>
+        <form class="probe" id="probe-form">
+          <label class="field field-inline">
+            <span>Test δ(current, a)</span>
+            <select id="probe-event"></select>
+          </label>
+          <button type="submit" class="btn btn-secondary btn-sm">Check</button>
+        </form>
+        <p class="small probe-result" id="probe-result">Read-only check: does not change the state.</p>
+      </section>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/automata.js') }}"></script>
+<script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+{% endblock %}

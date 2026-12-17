@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="csrf-token" content="{{ csrf_token() }}">
+  <title>{% block title %}Automata OTP{% endblock %} · Automata-Based Secure OTP Authentication</title>
+  <link rel="icon" href="{{ url_for('static', filename='images/logo.svg') }}" type="image/svg+xml">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body class="{% block body_class %}{% endblock %}">
+  <header class="topbar">
+    <a class="brand" href="{{ url_for('index') }}">
+      <img src="{{ url_for('static', filename='images/logo.svg') }}" alt="" width="32" height="32">
+      <span class="brand-text">
+        <span class="brand-name">AutomataOTP</span>
+        <span class="brand-sub">FSM-Secured Authentication</span>
+      </span>
+    </a>
+    <div class="topbar-right">
+      <span class="env-badge" title="Local academic demonstration environment">Demo environment</span>
+      {% block topbar_actions %}{% endblock %}
+    </div>
+  </header>
+
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+    <div class="flash-stack">
+      {% for category, message in messages %}
+      <div class="flash flash-{{ category }}" role="alert">{{ message }}</div>
+      {% endfor %}
+    </div>
+    {% endif %}
+  {% endwith %}
+
+  <main class="{% block main_class %}page{% endblock %}">
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="footer">
+    <span>Automata-Based Secure OTP Authentication System</span>
+    <span class="footer-sep">·</span>
+    <span>Academic demonstration only — not a production authentication service.</span>
+  </footer>
+  {% block scripts %}{% endblock %}
+</body>
+</html>
